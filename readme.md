@@ -6,7 +6,7 @@ MceVault 是一个可升级的 ERC-4626 时间锁 Vault。申购需通过链下 
 
 | 文件 | 行数 | nSLOC（约） |
 |---|---|---|
-| `contracts/MceVault.sol` | 1591 | 1086 |
+| `contracts/MceVault.sol` | 1601 | 1089 |
 | `contracts/ShareLockLib.sol` | 172 | 108 |
 
 `contracts/mocks/` 仅供测试，不在审计范围内。
@@ -16,7 +16,7 @@ MceVault 是一个可升级的 ERC-4626 时间锁 Vault。申购需通过链下 
 - Solidity 0.8.28，`viaIR: true`，optimizer `runs: 200`，`evmVersion: cancun`
 - OpenZeppelin Contracts / Contracts-Upgradeable 5.6.1
 - 目标链：BSC、Arbitrum One
-- 运行时字节码：MceVault 23980 字节（距 EIP-170 上限还剩 596 字节），ShareLockLib 2328 字节
+- 运行时字节码：MceVault 24075 字节（距 EIP-170 上限还剩 501 字节），ShareLockLib 2328 字节
 
 ```bash
 npm ci
@@ -28,7 +28,7 @@ npx hardhat coverage
 
 | 文件 | 语句 | 分支 | 函数 | 行 |
 |---|---|---|---|---|
-| MceVault.sol | 100% | 94.16% | 100% | 99.31% |
+| MceVault.sol | 100% | 94.27% | 100% | 99.31% |
 | ShareLockLib.sol | 100% | 83.33% | 100% | 98.08% |
 
 `ShareLockLib.sol` 中未覆盖的一行是防御性检查：链表份额与 ERC20 余额恒等时不可达。
@@ -82,4 +82,4 @@ npx hardhat coverage
 
 ## 注意
 
-MceVault 距 24KB 字节码上限只剩 596 字节。修复建议请尽量控制字节码增量。
+MceVault 距 24KB 字节码上限只剩 501 字节。修复建议请尽量控制字节码增量。

@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers, upgrades } = require("hardhat");
 const { time, loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
 const {
-    ONE_DAY, USDC, NAV_PRECISION, FEE_PRECISION, INIT_DEFAULTS,
+    ONE_DAY, USDC, NAV_PRECISION, INIT_DEFAULTS,
     deployVault, vaultFixture, kytDeposit,
 } = require("./fixture");
 
@@ -22,16 +22,18 @@ describe("MceVault 边界与防护", function () {
 
     /* -------------------------------------------------------- 初始化 */
 
-    it("初始化：零地址、非整天锁定期、申赎下限为 0 被拒，锁定期 0 放行", async function () {
+    it("初始化：零地址、非整天锁定期、申赎下限为 0、初始 NAV 为 0 被拒，锁定期 0 放行", async function () {
         const assetAddr = await usdc.getAddress();
         const ok = [admin.address, assetAddr, custodian.address, ONE_DAY, true, false, ...INIT_DEFAULTS, "N", "S"];
+        const withNav = (nav) => [admin.address, assetAddr, custodian.address, ONE_DAY, true, false, ...INIT_DEFAULTS.slice(0, -1), nav, "N", "S"];
         const bad = [
             [ethers.ZeroAddress, assetAddr, custodian.address, ONE_DAY, true, false, ...INIT_DEFAULTS, "N", "S"], // admin
             [admin.address, ethers.ZeroAddress, custodian.address, ONE_DAY, true, false, ...INIT_DEFAULTS, "N", "S"], // asset
             [admin.address, assetAddr, ethers.ZeroAddress, ONE_DAY, true, false, ...INIT_DEFAULTS, "N", "S"], // custodian
             [admin.address, assetAddr, custodian.address, ONE_DAY + 1, true, false, ...INIT_DEFAULTS, "N", "S"], // 不是整天
-            [admin.address, assetAddr, custodian.address, ONE_DAY, true, false, USDC(10_000_000), USDC(10_000_000), 0, USDC(1), true, true, "N", "S"], // 申购下限 0
-            [admin.address, assetAddr, custodian.address, ONE_DAY, true, false, USDC(10_000_000), USDC(10_000_000), USDC(1), 0, true, true, "N", "S"], // 赎回下限 0
+            [admin.address, assetAddr, custodian.address, ONE_DAY, true, false, USDC(10_000_000), USDC(10_000_000), 0, USDC(1), true, true, NAV_PRECISION, "N", "S"], // 申购下限 0
+            [admin.address, assetAddr, custodian.address, ONE_DAY, true, false, USDC(10_000_000), USDC(10_000_000), USDC(1), 0, true, true, NAV_PRECISION, "N", "S"], // 赎回下限 0
+            withNav(0), // 初始 NAV 0
         ];
 
         for (const args of bad) {
@@ -40,6 +42,10 @@ describe("MceVault 边界与防护", function () {
             );
         }
         await expect(deployVault(vaultFactory, ok)).to.not.be.reverted;
+
+        // 初始 NAV 按入参写入
+        const v15 = await deployVault(vaultFactory, withNav(NAV_PRECISION * 3n / 2n));
+        expect(await v15.latestNav()).to.equal(NAV_PRECISION * 3n / 2n);
 
         // 锁定期 0 与 setMaturityPeriod 对齐：允许，新份额铸出即可赎回
         const v0 = await deployVault(vaultFactory, [
@@ -259,7 +265,6 @@ describe("MceVault 边界与防护", function () {
     /* ---------------------------------------------------------- NAV */
 
     it("NAV：净值为 0 之后仍能继续上报，不会卡死在除零上", async function () {
-        await vault.connect(controller).setMaxFluctuationBps(FEE_PRECISION);
         const t1 = BigInt(await time.latest());
         await vault.connect(reporter).handleOracleReport({
             accountingTimestamp: t1, submitTimestamp: t1, reportId: 1,
@@ -302,6 +307,7 @@ describe("MceVault 边界与防护", function () {
     });
 
     it("NAV：只能修改最后一天，波动按前一天的 NAV 校验", async function () {
+        await vault.connect(controller).setMaxFluctuationBps(100_000); // 10%
         const report = (accountingTimestamp, reportId, todayNav) => vault.connect(reporter).handleOracleReport({
             accountingTimestamp, submitTimestamp: accountingTimestamp, reportId, todayNav, reporter: reporter.address,
         });

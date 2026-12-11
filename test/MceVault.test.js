@@ -39,7 +39,7 @@ describe("MceVault", function () {
     const dai = await (await ethers.getContractFactory("MockERC20")).deploy("Mock DAI", "DAI", 18);
     const E18 = (n) => ethers.parseUnits(String(n), 18);
     const v18 = await deployVault(vaultFactory, [
-      admin.address, await dai.getAddress(), custodian.address, ONE_DAY, true, false, E18(10_000_000), E18(10_000_000), E18(1), E18(1), true, true, "VRPC-18", "VRPC18",
+      admin.address, await dai.getAddress(), custodian.address, ONE_DAY, true, false, E18(10_000_000), E18(10_000_000), E18(1), E18(1), true, true, NAV_PRECISION, "VRPC-18", "VRPC18",
     ]);
 
     await v18.grantRole(await v18.CONTROLLER(), controller.address);

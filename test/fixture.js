@@ -4,8 +4,8 @@ const ONE_DAY = 24 * 60 * 60;
 const USDC = (n) => ethers.parseUnits(String(n), 6);
 const NAV_PRECISION = 10n ** 13n;
 const FEE_PRECISION = 10n ** 6n;
-// initialize 的 maxSupply / maxDepositLimit / minDepositLimit / minRedeemLimit / 申购开关 / 赎回开关，取文档默认值（6 位资产）
-const INIT_DEFAULTS = [USDC(10_000_000), USDC(10_000_000), USDC(1), USDC(1), true, true];
+// initialize 的 maxSupply / maxDepositLimit / minDepositLimit / minRedeemLimit / 申购开关 / 赎回开关 / 初始 NAV，取文档默认值（6 位资产）
+const INIT_DEFAULTS = [USDC(10_000_000), USDC(10_000_000), USDC(1), USDC(1), true, true, NAV_PRECISION];
 
 // 锁定期链表的写路径在 ShareLockLib 里，MceVault 必须 link 后才能部署
 async function deployVault(vaultFactory, initArgs) {

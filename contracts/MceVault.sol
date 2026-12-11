@@ -418,6 +418,7 @@ contract MceVault is
      * @param minRedeemLimit_ 单笔赎回下限，按份额最小单位计，不能为 0
      * @param depositEnabled_ 申购开关初始状态
      * @param redeemEnabled_ 赎回开关初始状态
+     * @param initialNav_ 初始 NAV，精度 {NAV_PRECISION}（1e13 = 1.0），不能为 0
      * @param tokenName share token 名称
      * @param tokenSymbol share token 符号
      */
@@ -434,6 +435,7 @@ contract MceVault is
         uint256 minRedeemLimit_,
         bool depositEnabled_,
         bool redeemEnabled_,
+        uint256 initialNav_,
         string calldata tokenName,
         string calldata tokenSymbol
     ) public initializer {
@@ -445,7 +447,9 @@ contract MceVault is
             maturityPeriod_ % 1 days != 0 ||
             // 与 setMinDepositLimit / setMinRedeemLimit 对齐
             minDepositLimit_ == 0 ||
-            minRedeemLimit_ == 0
+            minRedeemLimit_ == 0 ||
+            // NAV 为 0 时换算会回落成 1:1，首次上报还会跳过波动校验
+            initialNav_ == 0
         ) {
             revert InvalidInput();
         }
@@ -461,12 +465,12 @@ contract MceVault is
 
         maturityPeriod = maturityPeriod_;
         custodianWallet = custodianWallet_;
-        latestNav = NAV_PRECISION;
+        latestNav = initialNav_;
         maxDepositLimit = maxDepositLimit_;
         maxSupply = maxSupply_;
         minDepositLimit = minDepositLimit_;
         minRedeemLimit = minRedeemLimit_;
-        maxFluctuationBps = 10 ** 5;
+        maxFluctuationBps = FEE_PRECISION;
         walletDailyInstantWithdrawQuota = 10_000 * unit;
         isReceiverEqSender = true;
         isShareTransferable = shareTransferable_;

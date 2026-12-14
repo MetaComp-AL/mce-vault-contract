@@ -3,7 +3,7 @@ const { ethers } = require("hardhat");
 const { time, loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
 const { anyValue } = require("@nomicfoundation/hardhat-chai-matchers/withArgs");
 const {
-    ONE_DAY, USDC, NAV_PRECISION, FEE_PRECISION, vaultFixture, kytDeposit,
+    ONE_DAY, USDC, NAV_PRECISION, vaultFixture, kytDeposit,
 } = require("./fixture");
 
 // 定价、预览、上限、NAV 上报校验、每日额度 —— 审计会逐个核对舍入方向
@@ -54,8 +54,6 @@ describe("MceVault 定价与额度", function () {
     });
 
     it("换算：NAV 为 0 时回退成 1:1（不会除零）", async function () {
-        // 默认波动上限 10% 会挡住直接归零，先放开
-        await vault.connect(controller).setMaxFluctuationBps(FEE_PRECISION);
         await reportNav(0);
 
         expect(await vault.latestNav()).to.equal(0);
@@ -194,7 +192,8 @@ describe("MceVault 定价与额度", function () {
     });
 
     it("NAV 上报：单日波动超上限被拦，调高上限后放行", async function () {
-        // 默认上限 10%，直接报 +20% 会被拒
+        // 默认上限 100%，先调到 10%，直接报 +20% 会被拒
+        await vault.connect(controller).setMaxFluctuationBps(100_000);
         await expect(reportNav((NAV_PRECISION * 12n) / 10n))
             .to.be.revertedWithCustomError(vault, "InvalidNavFluctuation")
             .withArgs((NAV_PRECISION * 12n) / 10n, NAV_PRECISION, 100_000);

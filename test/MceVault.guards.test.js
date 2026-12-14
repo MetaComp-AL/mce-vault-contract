@@ -165,7 +165,7 @@ describe("MceVault 权限与参数边界", function () {
 
         await expect(vault.connect(controller).setMaxFluctuationBps(50_000))
             .to.emit(vault, "ConfigUpdated")
-            .withArgs(100_000, 50_000, 6); // MAX_FLUCTUATION_BPS
+            .withArgs(1_000_000, 50_000, 6); // MAX_FLUCTUATION_BPS，默认 100%
         expect(await vault.maxFluctuationBps()).to.equal(50_000);
 
         for (const call of [

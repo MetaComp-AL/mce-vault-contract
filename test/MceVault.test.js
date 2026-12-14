@@ -50,7 +50,9 @@ describe("MceVault", function () {
     expect(await v18.minRedeemLimit()).to.equal(E18(1));
     expect(await v18.maxDepositLimit()).to.equal(E18(10_000_000));
     expect(await v18.maxSupply()).to.equal(E18(10_000_000));
-    expect(await v18.walletDailyInstantWithdrawQuota()).to.equal(E18(10_000));
+    // 每日即时赎回额度部署后默认 0，按资产精度由 controller 设置
+    expect(await v18.walletDailyInstantWithdrawQuota()).to.equal(0);
+    await v18.connect(controller).updatePersonalDailyWithdrawQuota(E18(10_000));
 
     await dai.mint(alice.address, E18(1000));
     await dai.connect(alice).approve(await v18.getAddress(), ethers.MaxUint256);

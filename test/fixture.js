@@ -39,6 +39,8 @@ async function vaultFixture() {
     await vault.grantRole(await vault.CONTROLLER(), controller.address);
     await vault.grantRole(await vault.ORACLE_REPORTER_ROLE(), reporter.address);
     await vault.grantRole(await vault.KYT_REPORTER_ROLE(), kyt.address);
+    // 部署后每日即时赎回额度默认 0（全部进队列），这里设成 1 万，让赎回用例默认走即时兑付
+    await vault.connect(controller).updatePersonalDailyWithdrawQuota(USDC(10_000));
 
     for (const u of [alice, bob, admin, controller, custodian]) {
         await usdc.mint(u.address, USDC(1_000_000));

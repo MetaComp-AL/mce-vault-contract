@@ -291,6 +291,7 @@ contract MceVault is
     uint256 public withdrawFeeBps;
     uint256 public lastAccountingTimestamp;
     uint256 public lastReportId;
+    /// @notice 每个地址每日即时赎回额度，底层资产精度；部署后默认 0，即全部赎回进队列，由 CONTROLLER 调整
     uint256 public walletDailyInstantWithdrawQuota;
 
     /// @notice 队列中尚未兑付的资产总额，即 Vault 已承诺支付的负债
@@ -460,9 +461,6 @@ contract MceVault is
         __ERC20_init(tokenName, tokenSymbol);
         __ERC4626_init(IERC20(asset_));
 
-        // decimals() 由 __ERC4626_init 从底层资产读取（读不到则回落 18），share 与资产同精度
-        uint256 unit = 10 ** decimals();
-
         maturityPeriod = maturityPeriod_;
         custodianWallet = custodianWallet_;
         latestNav = initialNav_;
@@ -471,7 +469,6 @@ contract MceVault is
         minDepositLimit = minDepositLimit_;
         minRedeemLimit = minRedeemLimit_;
         maxFluctuationBps = FEE_PRECISION;
-        walletDailyInstantWithdrawQuota = 10_000 * unit;
         isReceiverEqSender = true;
         isShareTransferable = shareTransferable_;
         isWhitelistEnabled = whitelistEnabled_;

@@ -6,7 +6,7 @@ MceVault 是一个可升级的 ERC-4626 时间锁 Vault。申购需通过链下 
 
 | 文件 | 行数 | nSLOC（约） |
 |---|---|---|
-| `contracts/MceVault.sol` | 1601 | 1089 |
+| `contracts/MceVault.sol` | 1598 | 1087 |
 | `contracts/ShareLockLib.sol` | 172 | 108 |
 
 `contracts/mocks/` 仅供测试，不在审计范围内。
@@ -16,7 +16,7 @@ MceVault 是一个可升级的 ERC-4626 时间锁 Vault。申购需通过链下 
 - Solidity 0.8.28，`viaIR: true`，optimizer `runs: 200`，`evmVersion: cancun`
 - OpenZeppelin Contracts / Contracts-Upgradeable 5.6.1
 - 目标链：BSC、Arbitrum One
-- 运行时字节码：MceVault 24075 字节（距 EIP-170 上限还剩 501 字节），ShareLockLib 2328 字节
+- 运行时字节码：MceVault 24027 字节（距 EIP-170 上限还剩 549 字节），ShareLockLib 2328 字节
 
 ```bash
 npm ci
@@ -39,7 +39,7 @@ npx hardhat coverage
 - **外部库**：`ShareLockLib` 是独立部署的外部库，MceVault 通过 delegatecall 调用。拆出它是为了满足 24KB 字节码上限，因此部署时使用了 oz-upgrades 的 `unsafeAllow: ["external-library-linking"]`。库通过固定 storage slot（`keccak256("mce.vault.sharelock.storage")`）读写 Vault 的锁定期链表；只读查询留在 Vault 内直接读这个 slot。
 - **份额锁定**：每个地址维护一条按 `unlockTime` 升序的链表。同一结算日的多笔申购合并为一个节点，赎回和转账都按 FIFO 消耗；转账时 `unlockTime` 随份额一起转移。
 - **申购（异步，不符合 ERC-4626 的即时铸造语义）**：`deposit` / `mint` 收取资产，并按当时 NAV 锁定份额数量，但不铸造。`KYT_REPORTER_ROLE` 通过 `submitKytResult` 上报结论（执行前可改判），`CONTROLLER` 再调用 `executeDeposit` 执行：通过则铸造份额；拒绝则原路退款，并把付款人和接收人都加入 `depositBlacklist`。
-- **赎回**：份额立即销毁。Vault 余额和每日个人额度都足够时即时兑付，否则进入提现队列，由 `CONTROLLER` 通过 `fulfillPendingWithdrawals` / `fulfillSpecificRequest(s)` 兑付。
+- **赎回**：份额立即销毁。Vault 余额和每日个人额度都足够时即时兑付，否则进入提现队列（每日个人额度部署后默认为 0，即全部进入队列，由 `CONTROLLER` 设置），由 `CONTROLLER` 通过 `fulfillPendingWithdrawals` / `fulfillSpecificRequest(s)` 兑付。
 - **定价**：NAV 由 `ORACLE_REPORTER_ROLE` 每日上报，要求会计日严格 +1 天、`reportId` 严格 +1，且单日波动不超过 `maxFluctuationBps`；允许修正最后一天的 NAV。`totalAssets()` 按 NAV 估值计算，不等于实际余额。
 - **资金调度**：`CONTROLLER` 可通过 `withdrawToCustodian` / `depositFromCustodian` 把资产在 Vault 和固定的 `custodianWallet` 之间划转（用于链下配置 RWA），收款地址只有 admin 能修改。
 
@@ -82,4 +82,4 @@ npx hardhat coverage
 
 ## 注意
 
-MceVault 距 24KB 字节码上限只剩 501 字节。修复建议请尽量控制字节码增量。
+MceVault 距 24KB 字节码上限只剩 549 字节。修复建议请尽量控制字节码增量。
